@@ -101,7 +101,7 @@ def _pbr(render):
               "coat_roughness": float(p.ClearcoatRoughness)}
     types = {"base_color": "PBR_BaseColor", "metallic": "PBR_Metallic",
              "roughness": "PBR_Roughness", "emission": "PBR_Emission",
-             "alpha": "Opacity"}
+              "alpha": "Opacity", "normal": "Bump"}
     textures = {}
     for channel, texture_type in types.items():
         texture = p.GetTexture(getattr(Rhino.DocObjects.TextureType, texture_type))
@@ -112,9 +112,14 @@ def _pbr(render):
             _warn("texture unavailable for " + render.Name + ": " + str(path))
             continue
         # A non-default mapping is deliberately not approximated by a plain UV.
+        if channel == 'normal' and 'normalgl' not in os.path.basename(path).lower():
+            _warn('unsupported bump or normal convention: ' + render.Name)
+            continue
         transform = texture.UvwTransform
+        # Rhino can project W to 0 for 2D maps. Only the U,V and
+        # homogeneous rows affect the sampled texture coordinates.
         identity = all(abs(float(getattr(transform, "M%d%d" % (i, j))) - float(i == j)) < 1e-6
-                       for i in range(4) for j in range(4))
+                       for i in (0, 1, 3) for j in range(4))
         if not identity or str(texture.ProjectionMode).lower() not in (
                 "uv", "mapping", "mappingchannel", "none"):
             _warn("unsupported texture mapping for " + render.Name + ": " + channel)

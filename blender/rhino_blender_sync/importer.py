@@ -5,7 +5,7 @@ import bmesh
 import os
 import json
 
-from . import glb_repair, hierarchy, materials
+from . import glb_repair, hierarchy, materials, reuse
 
 
 def _snapshot():
@@ -133,15 +133,7 @@ def import_transfer(path, transfer_id, mode="sync"):
     stage = bpy.data.collections.new("_RHINO_SYNC_STAGING")
     bpy.context.scene.collection.children.link(stage)
     try:
-        result = bpy.ops.import_scene.gltf(
-            filepath=import_path,
-            merge_vertices=True,
-            import_pack_images=True,
-            import_scene_as_collection=True,
-            import_scene_extras=True,
-        )
-        if "FINISHED" not in result:
-            raise RuntimeError("glTF import did not finish")
+        reuse.load(import_path, path)
         objects = set(bpy.data.objects) - before[0]
         collections = set(bpy.data.collections) - before[1] - {stage}
         if not any(obj.type != "EMPTY" for obj in objects):
@@ -170,12 +162,7 @@ def import_transfer(path, transfer_id, mode="sync"):
                 definition_before = _snapshot()
                 neutral_path, neutral_temporary = glb_repair.repair(definition_path)
                 try:
-                    result = bpy.ops.import_scene.gltf(
-                        filepath=neutral_path, merge_vertices=True,
-                        import_pack_images=True, import_scene_as_collection=True,
-                        import_scene_extras=True)
-                    if "FINISHED" not in result:
-                        raise RuntimeError("Neutral block import did not finish")
+                    reuse.load(neutral_path, definition_path)
                     neutral = set(bpy.data.objects) - definition_before[0]
                     if not any(obj.get("instanceOf") for obj in neutral):
                         raise ValueError("Neutral GLB contains no block definitions")

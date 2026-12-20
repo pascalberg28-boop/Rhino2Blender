@@ -219,14 +219,11 @@ def reconcile(path, objects, imported_materials, imported_images):
         if not item or (gltf.get("name") and gltf["name"] != item["name"]):
             _warn("missing or mismatched Rhino material " + identifier)
             continue
-        _displacement_update(incoming, item, imported_images, objects)
         existing, safe = _match(identifier, item["name"], incoming)
         if not safe:
             _warn("ambiguous material identity: " + item["name"])
             continue
         if existing:
-            _copy_nodes(incoming, existing)
-            _assign_identity(existing, item)
             for obj in objects:
                 for slot in obj.material_slots:
                     if slot.material == incoming:
@@ -234,6 +231,7 @@ def reconcile(path, objects, imported_materials, imported_images):
             if incoming.users == 0:
                 bpy.data.materials.remove(incoming)
         else:
+            _displacement_update(incoming, item, imported_images, objects)
             _assign_identity(incoming, item)
 
 
@@ -278,6 +276,10 @@ def _existing_uv_vector(material, objects=None):
                                                 for slot in obj.material_slots)]
         uv_names = {obj.data.uv_layers.active.name if obj.data.uv_layers.active else None
                     for obj in meshes}
+        if not meshes and objects is None:
+            # Unassigned MaterialsPush material: the empty name follows
+            # the active render UV layer of a future mesh.
+            return material.node_tree.nodes.new('ShaderNodeUVMap').outputs['UV']
         if len(uv_names) != 1 or None in uv_names:
             return None
         uv = material.node_tree.nodes.new("ShaderNodeUVMap")
@@ -309,6 +311,12 @@ def _image(texture, imported_images, non_color=True):
     if not os.path.isfile(path):
         _warn("missing texture: " + path)
         return None
+    from .reuse import digest, packed_cache
+    with open(path, 'rb') as stream:
+        key = digest(stream.read()), 'Non-Color' if non_color else 'sRGB'
+    cached = packed_cache().get(key)
+    if cached:
+        return cached
     image = bpy.data.images.load(path, check_existing=False)
     imported_images.add(image)
     if non_color:
@@ -335,24 +343,36 @@ def _update_pbr(material, data, images):
         if key in data:
             if not surface.inputs[socket].is_linked:
                 surface.inputs[socket].default_value = float(data[key])
-    # Only update texture nodes that can be traced unambiguously to a surface
-    # input. An unknown/procedural Blender node tree is left intact.
+    # Explicit MaterialsPush only: retain procedural inputs we cannot identify.
     for key, socket in (("base_color", "Base Color"), ("metallic", "Metallic"),
                         ("roughness", "Roughness"), ("emission", "Emission Color"),
-                        ("alpha", "Alpha")):
+                        ("alpha", "Alpha"), ("normal", "Normal")):
         texture = data.get("textures", {}).get(key)
         if texture is None or texture.get("channel") != 1:
             continue
-        links = surface.inputs[socket].links
-        if len(links) != 1 or links[0].from_node.type != "TEX_IMAGE":
+        dest = surface.inputs[socket]
+        if key == 'normal' and dest.is_linked and dest.links[0].from_node.type == 'NORMAL_MAP':
+            dest = dest.links[0].from_node.inputs['Color']
+        if dest.is_linked and dest.links[0].from_node.type not in ('TEX_IMAGE', 'SEPARATE_COLOR'):
             continue
         image = _image(texture, images, non_color=key not in ("base_color", "emission"))
         if image:
-            links[0].from_node.image = image
+            tree = material.node_tree
+            if key == 'normal' and dest == surface.inputs['Normal']:
+                normal = tree.nodes.new('ShaderNodeNormalMap')
+                tree.links.new(normal.outputs['Normal'], dest)
+                dest = normal.inputs['Color']
+            current = dest.links[0].from_node if dest.is_linked else None
+            if current and current.type == 'TEX_IMAGE' and sum(len(o.links) for o in current.outputs) == 1:
+                current.image = image
+            else:
+                tex = tree.nodes.new('ShaderNodeTexImage')
+                tex.image = image
+                tree.links.new(tex.outputs['Color'], dest)
 
 
 def update_only(path):
-    """Change existing Rhino material datablocks only; never import geometry."""
+    """Update identified materials or create missing PBR materials, without geometry."""
     with open(path, encoding="utf-8") as stream:
         payload = json.load(stream)
     if payload.get("version") != 3:
@@ -366,6 +386,10 @@ def update_only(path):
             _warn("ambiguous Rhino material: " + str(name))
             continue
         material, safe = _match(identifier, name)
+        if safe and material is None and item.get('pbr'):
+            material = bpy.data.materials.new(name)
+            material.use_nodes = True
+            material.use_fake_user = True
         if not safe or material is None:
             _warn("no uniquely identified existing Rhino material: " + name)
             continue
