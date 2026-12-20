@@ -23,6 +23,20 @@ class Protocol(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.tx.ROOT = self.rx.ROOT = tmp.name
 
+    def test_material_relocation(self):
+        base = Path(self.rx.ROOT)
+        self.rx.PROJECT = str(base)
+        old = base/'former'
+        new = base/'assets/materials'
+        new.mkdir(parents=True)
+        self.rx.PREVIOUS_LIBRARY = str(old)
+        for folder in (old, new):
+            self.assertEqual(Path(self.rx.material_path(str(folder/'maps/a.jpg'))), new/'maps/a.jpg')
+        for path in (old/'../outside.jpg', base/'former2/a.jpg', Path('relative.jpg')):
+            self.assertIsNone(self.rx.material_path(str(path)))
+        self.rx.PREVIOUS_LIBRARY = None
+        self.assertIsNone(self.rx.material_path(str(old/'maps/a.jpg')))
+
     def test_roundtrip(self):
         for mode in ('sync', 'push', 'materials', 'blocks'):
             uid, folder, path = self.tx.new_transfer()

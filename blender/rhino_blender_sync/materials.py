@@ -301,18 +301,10 @@ def _image(texture, imported_images, non_color=True):
     if not isinstance(filename, str) or not filename or not os.path.isabs(filename):
         _warn("texture requires an absolute library image path")
         return None
-    path = os.path.abspath(filename)
-    # This transfer does not carry a second copy of the image. Only the local
-    # material library is accepted, never an arbitrary path from JSON.
-    from .transport import PROJECT
-    library = os.path.normcase(os.path.realpath(os.path.join(PROJECT, 'assets', 'materials')))
-    path = os.path.realpath(path)
-    try:
-        inside_library = os.path.commonpath((os.path.normcase(path), library)) == library
-    except ValueError:  # Paths on different Windows drives.
-        inside_library = False
-    if not inside_library:
-        _warn("texture outside the material library: " + path)
+    from .transport import material_path
+    path = material_path(filename)
+    if path is None:
+        _warn("texture outside the material library: " + filename)
         return None
     if not os.path.isfile(path):
         _warn("missing texture: " + path)

@@ -11,10 +11,36 @@ if not os.path.isfile(os.path.join(PROJECT, 'manifest.json')):
     raise RuntimeError('Link the add-on directory to the Rhino2Blender checkout, do not copy it')
 ROOT = os.path.join(PROJECT, 'local', 'transfers')
 config = os.path.join(PROJECT, 'local', 'paths.json')
+PREVIOUS_LIBRARY = None
 if os.path.isfile(config):
     with open(config, encoding='utf-8') as stream:
-        ROOT = os.path.abspath(os.path.join(PROJECT, json.load(stream).get('transfers', ROOT)))
+        settings = json.load(stream)
+        ROOT = os.path.abspath(os.path.join(PROJECT, settings.get('transfers', ROOT)))
+        PREVIOUS_LIBRARY = settings.get('previous_material_library')
 VERSION = 1
+
+
+def material_path(filename):
+    """Map a former prefix without reading any files outside the current library."""
+    if not os.path.isabs(filename):
+        return None
+    library = os.path.realpath(os.path.join(PROJECT, 'assets', 'materials'))
+    path = os.path.abspath(filename)
+    if PREVIOUS_LIBRARY and os.path.isabs(PREVIOUS_LIBRARY):
+        try:
+            suffix = os.path.relpath(path, PREVIOUS_LIBRARY)
+        except ValueError:
+            pass  # Different drives.
+        else:
+            if suffix.split(os.sep)[0] != os.pardir:
+                path = os.path.join(library, suffix)
+    path = os.path.realpath(path)
+    try:
+        if os.path.normcase(os.path.commonpath((library, path))) == os.path.normcase(library):
+            return path
+    except ValueError:
+        pass
+    return None
 
 
 @contextmanager
