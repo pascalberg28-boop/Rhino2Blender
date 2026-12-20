@@ -8,6 +8,6 @@
     "addons": {"Bagapie":"11.0.12", "biome_reader":"5.6.4", "blenderkit":"3.21.9-261203", "open_sky":"0.2.2", "rhino_blender_sync":"1.0.0"},
     "collections": {"RHINO SYNC":[], "PERMANENT":["CAMERAS","VEGETATION","TERRAIN","ARCHITECTURE","ASSETS","LIGHTING"], "BagaPie":["BagaPie_Ivy","BagaPie_Assets","BagaPie_Scatter"], "Open Sky":[]},
     "render":{"engine":"CYCLES","samples":1024,"device":"GPU","resolution":[1920,1080],"transform":"AgX","adaptive":true,"denoise":true},
-    "libraries":["User Library","plant_library_for_b3.3+"]},
+    "requiredBuiltins":["io_scene_gltf2","cycles"],"requiredAssetLibraries":[]},
   "mcp":{"runtimeRequired":false,"blenderAddon":"2.2","blenderPort":9876,"blenderCommand":["uvx","mcp-for-blender"],"rhinoRequiredForAgent":true}
 }
