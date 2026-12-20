@@ -10,11 +10,16 @@ import System
 from . import exporter
 
 
-def write_instances(doc, directory, excluded=(), clean_instances=False, names=None):
+def write_instances(doc, directory, excluded=(), clean_instances=False, names=None,
+                    selected_ids=(), only_selected=False):
     entries = []
+    selected = set(selected_ids)
     excluded = set(excluded)
     selected_names = set(names) if names is not None else None
-    for obj in doc.Objects:
+    objects = (doc.Objects.FindId(i) for i in selected) if only_selected else doc.Objects
+    for obj in objects:
+        if obj is None:
+            continue
         if obj.Id in excluded:
             continue
         if not isinstance(obj, Rhino.DocObjects.InstanceObject):
@@ -30,10 +35,12 @@ def write_instances(doc, directory, excluded=(), clean_instances=False, names=No
                    for j in range(4)] for i in range(4)]
         if not all(not math.isnan(v) and not math.isinf(v)
                    for row in matrix for v in row):
-            continue
-        entries.append({"id": str(obj.Id), "name": definition.Name,
+            raise ValueError('Non-finite instance transform: ' + definition.Name)
+        entries.append({"id": str(obj.Id), "name": definition.Name, "selected": obj.Id in selected,
                         "matrix": matrix})
-    payload = {"version": 1, "instances": entries}
+    payload = {"version": 1, "instances": entries,
+               "meters_per_unit": float(Rhino.RhinoMath.UnitScale(
+                   doc.ModelUnitSystem, Rhino.UnitSystem.Meters))}
     if selected_names is not None:
         payload["definitions"] = sorted(selected_names)
     with open(os.path.join(directory, "instances.json"), "w") as stream:

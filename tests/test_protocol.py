@@ -43,7 +43,7 @@ class Protocol(unittest.TestCase):
             self.assertFalse(list(self.rx.ready_transfers()))
             if mode != 'materials':
                 Path(path).write_bytes(b'glTF' + bytes(8))
-            if mode in ('push', 'blocks'):
+            if mode in ('sync', 'push', 'blocks'):
                 Path(folder, 'instances.json').write_text('{}')
             self.tx.publish(uid, folder, path, {'version': 3, 'materials': []}, mode)
             [(directory, msg)] = list(self.rx.ready_transfers())
@@ -51,6 +51,12 @@ class Protocol(unittest.TestCase):
             with self.rx.claim(directory) as first, self.rx.claim(directory) as second:
                 self.assertTrue(first and not second)
                 data = Path(self.rx.validate(directory, msg))
+                if mode == 'sync':
+                    meta = Path(folder, 'instances.json')
+                    meta.write_text('[]')
+                    with self.assertRaises(ValueError):
+                        self.rx.validate(directory, msg)
+                    meta.write_text('{}')
                 data.write_bytes(b'bad')
                 with self.assertRaises(ValueError):
                     self.rx.validate(directory, msg)

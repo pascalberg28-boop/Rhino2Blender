@@ -51,7 +51,7 @@ def publish(transfer_id, directory, partial_path, materials=None, mode="sync"):
                 digest.update(chunk)
         manifest["size"] = size
         manifest["sha256"] = digest.hexdigest()
-        if mode in ("push", "blocks"):
+        if mode in ("push", "blocks") or os.path.isfile(os.path.join(directory, 'instances.json')):
             for name in (("instances.json", "definitions.glb") if mode == "push"
                          else ("instances.json",)):
                 supplemental = os.path.join(directory, name)

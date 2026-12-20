@@ -103,6 +103,8 @@ def validate(directory, manifest):
         for name in ("instances.json", "definitions.glb"):
             expected = manifest.get(name + "_sha256")
             if expected is None:
+                if os.path.exists(os.path.join(directory, name)):
+                    raise ValueError('Unverified transfer file: ' + name)
                 continue
             supplemental = os.path.join(directory, name)
             digest = hashlib.sha256()
