@@ -1,0 +1,13 @@
+{
+  "platform": "Windows x64", "protocol": 1,
+  "rhino": {"version": 8, "package": "glTF-IO-extension-by-SHoP", "versionShop": "0.1.9",
+    "disabledExporter": "b4affa68-4fd8-4484-bf59-d62e9f7b9bb3",
+    "requiredExporter": "85fe2c72-4304-495e-bdc5-4f46d13cef76",
+    "layouts": ["00 General", "01 BlenderDock"]},
+  "blender": {"version": "5.2.5 LTS", "workspace": "ArchViz", "areas": ["PROPERTIES", "OUTLINER", "ASSETS", "VIEW_3D"],
+    "addons": {"Bagapie":"11.0.12", "biome_reader":"5.6.4", "blenderkit":"3.21.9-261203", "open_sky":"0.2.2", "rhino_blender_sync":"1.0.0"},
+    "collections": {"RHINO SYNC":[], "PERMANENT":["CAMERAS","VEGETATION","TERRAIN","ARCHITECTURE","ASSETS","LIGHTING"], "BagaPie":["BagaPie_Ivy","BagaPie_Assets","BagaPie_Scatter"], "Open Sky":[]},
+    "render":{"engine":"CYCLES","samples":1024,"device":"GPU","resolution":[1920,1080],"transform":"AgX","adaptive":true,"denoise":true},
+    "libraries":["User Library","plant_library_for_b3.3+"]},
+  "mcp":{"runtimeRequired":false,"blenderAddon":"2.2","blenderPort":9876,"blenderCommand":["uvx","mcp-for-blender"],"rhinoRequiredForAgent":true}
+}

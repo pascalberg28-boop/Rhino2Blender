@@ -1,0 +1,20 @@
+/local/
+/assets/
+/00 BACKUPS/
+__pycache__/
+*.py[cod]
+*.blend*
+*.glb*
+*.rmtl
+*.bak
+*.log
+.env*
+*.zip
+*.rhp
+*.exe
+*.dll
+*.yak
+*credentials*
+*secrets*
+*userpref*
+*cline_mcp_settings*

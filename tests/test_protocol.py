@@ -1,0 +1,52 @@
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def load(side):
+    path = ROOT/side/'rhino_blender_sync/transport.py'
+    spec = importlib.util.spec_from_file_location(side, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class Protocol(unittest.TestCase):
+    def setUp(self):
+        self.tx, self.rx = load('rhino'), load('blender')
+        self.assertEqual(self.tx.ROOT, self.rx.ROOT)
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tx.ROOT = self.rx.ROOT = tmp.name
+
+    def test_roundtrip(self):
+        for mode in ('sync', 'push', 'materials', 'blocks'):
+            uid, folder, path = self.tx.new_transfer()
+            self.assertFalse(list(self.rx.ready_transfers()))
+            if mode != 'materials':
+                Path(path).write_bytes(b'glTF' + bytes(8))
+            if mode in ('push', 'blocks'):
+                Path(folder, 'instances.json').write_text('{}')
+            self.tx.publish(uid, folder, path, {'version': 3, 'materials': []}, mode)
+            [(directory, msg)] = list(self.rx.ready_transfers())
+            self.assertEqual(msg['mode'], mode)
+            with self.rx.claim(directory) as first, self.rx.claim(directory) as second:
+                self.assertTrue(first and not second)
+                data = Path(self.rx.validate(directory, msg))
+                data.write_bytes(b'bad')
+                with self.assertRaises(ValueError):
+                    self.rx.validate(directory, msg)
+            self.rx.status(directory, msg, 'error')
+            self.assertFalse(list(self.rx.ready_transfers()))
+
+    def test_no_incomplete_blocks(self):
+        uid, folder, path = self.tx.new_transfer()
+        Path(path).write_bytes(b'glTF' + bytes(8))
+        with self.assertRaises(ValueError):
+            self.tx.publish(uid, folder, path, mode='blocks')
+        self.tx.abort(folder)
+        self.assertFalse(Path(folder).exists())

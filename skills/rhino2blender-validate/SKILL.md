@@ -1,0 +1,12 @@
+---
+name: rhino2blender-validate
+description: Validate portable paths, SHoP exports, Blender synchronization and recovery without touching production geometry.
+---
+
+Resolve checkout two levels above. Record revision, host versions and evidence per gate as PASS, FAIL or NOT TESTED. Never infer live compatibility from a manifest. Use an isolated queue, disposable scenes and confirmed test slot only.
+
+1. Run `python -B -m unittest discover -s tests -v`. Invoke configured Blender with `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tests/blender_smoke.py`. Check exit and PASS marker. These do not prove actual GLB interoperability.
+2. Verify active package files, both resolved transfer roots, shared texture library and no old script shadowing. Confirm agent connections separately. Compare manifest, layouts, startup, camera, world, linked/missing images and device with a small real render.
+3. Inspect native and SHoP export GUID protection and loaded state after restart. Export an asymmetric block twice, one mirrored, plus nested layer and PBR object with known metadata, using the actual generic _-Export command into a new GLB. Verify writer provenance through loaded modules and generator or exporter diagnostics. Inspect GLB mesh reuse, transforms and metadata plus instances.json from push. Confirm original selection and objects survive. Fail ambiguous provenance.
+4. Sync twice, push additions, edit one material and one block definition separately. Verify instance counts, transforms, normals, textures, material IDs, unrelated objects and PERMANENT invariants. Test invalid payload rejection and single consumer locking. Confirm no need for MCP during sync.
+5. Test BlenderStart once and duplicate refusal, dock, resize, float, close, restart, canceled layout restore and no orphan controller. Follow toolbar/README.md restart checks. Repeat on a second clean machine with different user and checkout path. Report missing licensed resources and untested steps; never promote on partial evidence.

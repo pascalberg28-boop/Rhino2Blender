@@ -1,0 +1,15 @@
+# Rhino2Blender
+
+Windows source checkout for Rhino 8 and Blender 5.2.5 LTS. Migration candidate, not a validated installer. No IPD, Cline or MCP service is needed to exchange geometry. Read `manifest.json` for the target environment. Do not mix the original deployment and this checkout in the same process.
+
+## Agent prompts
+
+* Install: “Read skills/rhino2blender-install/SKILL.md. Inventory and back up this machine, then stage in isolated profiles. Stop before replacing any existing installation.”
+* Update: “Follow skills/rhino2blender-update/SKILL.md for the specified reviewed revision; report conflicts before switching.”
+* Check: “Follow skills/rhino2blender-validate/SKILL.md. Report pass, fail or not tested with evidence per gate.”
+
+Use a trusted local checkout. Run `python -B tools/configure.py` under Python 3.12 and `python -B -m unittest discover -s tests -v` from its root. See `docs/recovery.md` before deployment. `local/paths.json` holds executable paths. Both hosts use the checkout's `local/transfers` (dedicated disposable queue, consumed after success). Only `assets/materials` is trusted for local textures. Existing Rhino documents may still reference old absolute texture paths: relink in copies before testing. Keep user-owned material and plant libraries outside Git.
+
+`BlenderSync` replaces **all** contents of RHINO SYNC; `BlenderPush` adds selections. Keep authored content under PERMANENT. `BlenderMaterialsPush` updates materials, `BlenderBlocksPush` updates block definitions. `BlenderStart`, `BlenderDock` and `BlenderFloating` coordinate windows; `MaterialLibrary` and `UVShuffle` are separate Rhino utilities.
+
+Not shipped: third-party packages, startup scene, UI profile overrides, private icons, binaries, assets or credentials. A native toolbar and a clean template require local validation. Never distribute vendor assets without permission.
