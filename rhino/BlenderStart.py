@@ -16,6 +16,12 @@ PYTHONW = paths['pythonw']
 
 
 def main():
+    try:
+        import gh_dock_recovery_listener
+        gh_dock_recovery_listener.start()
+    except Exception as error:
+        # Keep Blender startup independent of the GH panel listener.
+        print("BlenderStart: Could not start GH dock recovery: " + str(error))
     if not os.path.isfile(PYTHONW) or not os.path.isfile(WINDOW_CONTROLLER):
         raise IOError('Check local/paths.json and the window controller before launching Blender')
     if not os.path.isfile(BLENDER_EXE):
