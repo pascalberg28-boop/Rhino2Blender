@@ -95,12 +95,12 @@ def import_transfer(path, transfer_id, mode="sync"):
     instances_path = os.path.join(os.path.dirname(path), "instances.json")
     instances = None
     selected_definitions = None
-    if os.path.isfile(instances_path):
+    if mode in ("push", "blocks") and os.path.isfile(instances_path):
         with open(instances_path, encoding="utf-8") as source:
             payload = json.load(source)
         if payload.get("version") != 1:
             raise ValueError("Unsupported block instance metadata")
-        instances = hierarchy.placement_rows(payload, bpy.context.scene)
+        instances = payload["instances"]
         if mode == "blocks" and "definitions" in payload:
             selected_definitions = payload["definitions"]
             if (not isinstance(selected_definitions, list) or not selected_definitions
@@ -138,8 +138,6 @@ def import_transfer(path, transfer_id, mode="sync"):
         collections = set(bpy.data.collections) - before[1] - {stage}
         if not any(obj.type != "EMPTY" for obj in objects):
             raise ValueError("GLB contains no renderable objects")
-        if mode != 'blocks' and instances is not None:
-            hierarchy.place_imported(objects, instances)
         _weld_imported_meshes(objects)
         _clear_imported_custom_normals(objects, before[2])
         materials.reconcile(path, objects, set(bpy.data.materials) - before[3],

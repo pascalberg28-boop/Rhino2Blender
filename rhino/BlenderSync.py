@@ -29,9 +29,8 @@ def main(mode="sync"):
         doc = Rhino.RhinoDoc.ActiveDoc
         payload = materials.collect(doc, ids, directory)
         exporter.export_selected(doc, ids, partial, clean_instances=True)
-        block_definitions.write_instances(doc, directory, clean_instances=True,
-                                          selected_ids=ids, only_selected=mode == 'sync')
         if mode == "push":
+            block_definitions.write_instances(doc, directory, clean_instances=True)
             block_definitions.export_neutral(
                 doc, ids, os.path.join(directory, "definitions.glb"))
         transport.publish(transfer_id, directory, partial,

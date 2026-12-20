@@ -1,7 +1,6 @@
 """Convert Rhino layers to collections; push additions or replace the sync tree."""
 
 import bpy
-import math
 from collections import defaultdict
 from mathutils import Matrix
 
@@ -195,41 +194,8 @@ def _block_meshes(block):
     return None if ambiguous else result
 
 
-def placement_rows(payload, scene):
-    factor = payload.get('meters_per_unit', 1.0) / scene.unit_settings.scale_length
-    if not math.isfinite(factor) or factor <= 0:
-        raise ValueError('Invalid instance units')
-    for row in payload['instances']:
-        m = row['matrix']
-        if (len(m) != 4 or any(len(r) != 4 for r in m) or
-                not all(math.isfinite(x) for r in m for x in r) or m[3] != [0, 0, 0, 1]):
-            raise ValueError('Invalid affine matrix for ' + row['name'])
-        for r in m[:3]:
-            r[3] *= factor
-    return payload['instances']
-
-
-def place_imported(objects, instances):
-    by_name = defaultdict(list)
-    for row in instances:
-        if row.get('selected', True):
-            by_name[row['name']].append(row)
-    groups = defaultdict(list)
-    for obj in objects:
-        if obj.get('instanceOf') and not any(p.get('instanceOf') for p in _parents(obj)):
-            groups[obj['instanceOf']].append(obj)
-    bpy.context.view_layer.update()
-    for name, targets in groups.items():
-        matches = _match_instances(targets, by_name[name])
-        if len(matches) != len(targets):
-            raise ValueError('Ambiguous incoming block placements: ' + name)
-        for target, row in matches.items():
-            target.matrix_world = Matrix(row['matrix'])
-    bpy.context.view_layer.update()
-
-
 def update_blocks(scene, imported_objects, instances=None, excluded=(), targets=None):
-    """Replace contents by definition name, retaining unmatched placements.
+    """Replace block contents without changing any existing instance transform.
 
     When targets is supplied, only objects present before the current push
     may be updated. The blocks-only command keeps its original behavior.
@@ -260,12 +226,8 @@ def update_blocks(scene, imported_objects, instances=None, excluded=(), targets=
                        for parent in _parents(block)):
                 templates.setdefault(block["instanceOf"], []).append(block)
 
-    # A nested definition is already replaced with its parent. Do not retain
-    # references to children that are about to be removed.
-    replaced = {obj for name in templates for obj in existing.get(name, [])}
-    nested = {o for o in replaced if any(p in replaced for p in _parents(o))}
     for name, candidates in templates.items():
-        targets = [o for o in existing.get(name, []) if o not in nested]
+        targets = existing.get(name, [])
         if not targets:
             continue
         if len(candidates) != 1:
@@ -275,19 +237,21 @@ def update_blocks(scene, imported_objects, instances=None, excluded=(), targets=
         if any(not _block_contents_supported(obj) for obj in [source] + targets):
             print("RhinoBlenderSync: unsupported block contents, not updating " + name)
             continue
-        top = [o for o in targets if not any(p.get('instanceOf') for p in _parents(o))]
-        matched = _match_instances(top, by_name[name]) if instances is not None else {}
+        matched = _match_instances(targets, by_name[name]) if instances is not None else {}
         updated = 0
         for target in targets:
+            if instances is not None and target not in matched:
+                continue
             # Preserve the instance empty, its transform and its collection.
             # Every new child is linked to the same layer as that instance.
             layer = target.users_collection[0]
             old = list(target.children_recursive)
             for child in source.children:
                 _copy_block_child(child, target, layer, created)
-            if target in matched:
+            if instances is not None:
                 row = matched[target]
                 target.matrix_world = Matrix(row["matrix"])
+                target["rhino_sync_instance_id"] = row["id"]
             for child in reversed(old):
                 if child.name in bpy.data.objects:
                     bpy.data.objects.remove(child, do_unlink=True)
@@ -310,6 +274,7 @@ def _match_instances(targets, rows):
         by_origin[tuple(round(matrix[i][3], 3) for i in range(3))].append(row)
     for target in targets:
         actual = target.matrix_world
+        identifier = target.get("rhino_sync_instance_id")
         candidates = []
         origin = tuple(round(actual[i][3], 3) for i in range(3))
         # A quick origin lookup handles the common exact case. Boundary
@@ -331,18 +296,15 @@ def _match_instances(targets, rows):
                                       (1, 1, -1), (-1, -1, -1)))
             if exact or baked:
                 candidates.append(row)
-        if len(candidates) > 1:
-            exact = [r for r in candidates if all(abs(actual[i][j]-r['matrix'][i][j]) < .001
-                                                  for i in range(3) for j in range(3))]
-            if exact:
-                candidates = exact
+        if identifier:
+            candidates = [row for row in candidates if row["id"] == identifier]
         if len(candidates) == 1:
             matches[target].append(candidates[0])
             used[candidates[0]["id"]].append(target)
     result = {target: values[0] for target, values in matches.items()
               if len(used[values[0]["id"]]) == 1}
     if len(result) != len(targets):
-        print("RhinoBlenderSync: {} block placements not uniquely matched".format(
+        print("RhinoBlenderSync: skipped {} block instances with ambiguous transforms".format(
             len(targets) - len(result)))
     return result
 
