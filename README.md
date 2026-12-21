@@ -14,4 +14,6 @@ Use a trusted local checkout. Run `python -B tools/configure.py` under Python 3.
 
 Sync and both geometry pushes use Rhino placements, mesh UVs and slot assignments; existing identified Blender shaders are retained. The block definition name determines update scope. Only MaterialsPush explicitly edits existing supported Principled inputs. Use the paired Rhino and Blender code together and restart both hosts after an update. The import hooks target Blender 5.2's bundled glTF importer; retest before changing Blender versions.
 
-Not shipped: third-party packages, startup scene, UI profile overrides, private icons, binaries, assets or credentials. In a clean Blender scene run `tools/blender_collections.py` to add missing collection branches without saving. No asset library is required for installation. A native toolbar and a clean template require local validation. Never distribute vendor assets without permission.
+Load the native `toolbar/Rhino2Blender.rui` following [toolbar setup](toolbar/README.md). All nine button icons are embedded and also supplied in `toolbar/icons`. No private workspace is required.
+
+Not shipped: third-party packages, startup scene, UI profile overrides, executable binaries, scene assets or credentials. In a clean Blender scene run `tools/blender_collections.py` to add missing collection branches without saving. No asset library is required for installation. Validate the toolbar and template locally. Never distribute vendor assets without permission.

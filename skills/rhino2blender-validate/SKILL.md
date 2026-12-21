@@ -11,6 +11,10 @@ Resolve checkout two levels above. Record revision, host versions and evidence p
 4. Sync twice, push additions, edit one material and one block definition separately. Verify instance counts, transforms, normals, textures, material IDs, unrelated objects and PERMANENT invariants. Test invalid payload rejection and single consumer locking. Confirm no need for MCP during sync.
 5. Test BlenderStart once and duplicate refusal, dock, resize, float, close, restart, canceled layout restore and no orphan controller. Follow toolbar/README.md restart checks. Repeat on a second clean machine with different user and checkout path. Report missing licensed resources and untested steps; never promote on partial evidence.
 
+## Toolbar
+
+Require the native toolbar test to pass. In Rhino compare the loaded RUI path and both GUIDs with manifest.json. Verify each of the nine icons and aliases in both layouts after restart; do not infer UI success from the file test.
+
 ## Repeated imports
 
 In a disposable meter-based test scheme, capture the same six top-level blocks with nested and reflected instances via all four aliases. Stop automatic consumption first. Copy each complete checked transfer to a private fixture folder under its mode (sync, push, blocks, materials). Use only textured mesh blocks; select all six for both pushes. Run factory Blender with `--background --factory-startup --disable-autoexec --python-exit-code 1 --python tests/blender_regression.py -- FIXTURE` using absolute paths. Require stable image and material identities through ten syncs, UV and slot restoration on existing instances during both pushes, identical signed world matrices and stable repeated MaterialsPush. Inspect warnings separately. Neither fixture nor report belongs in Git.
